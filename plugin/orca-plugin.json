@@ -1,0 +1,97 @@
+{
+  "manifestVersion": 2,
+  "id": "model-router",
+  "name": "Model Router",
+  "version": "0.1.0",
+  "description": "Quota pacing, role-based routing, free-pool rotation, and metered guard across Claude, Antigravity, OpenCode, Copilot, and OpenRouter.",
+  "engines": {
+    "orca": ">=1.4.300"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "model-router",
+        "title": "Model Router",
+        "icon": "gauge",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [
+      {
+        "id": "model-router.refreshQuota",
+        "title": "Model Router: Refresh Quota"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "quota-summary",
+        "text": "Model Router",
+        "icon": "gauge",
+        "tone": "neutral",
+        "alignment": "right",
+        "command": "model-router.refreshQuota",
+        "tooltip": "Model Router quota & pacing (click to refresh)"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "agent.launch.before",
+        "onError": "pass"
+      }
+    ],
+    "settings": [
+      {
+        "key": "pacingMode",
+        "title": "Pacing Mode",
+        "description": "Auto pacing mode: eco (prefer free pool), standard (weekly time-pacing), boost (prefer subscription).",
+        "type": "string",
+        "default": "standard",
+        "enum": ["eco", "standard", "boost"],
+        "enumLabels": ["Eco (省エネ)", "Standard (自動ペーシング)", "Boost (全力)"]
+      },
+      {
+        "key": "hookEnforceRewrite",
+        "title": "Enforce Model Rewrite on Terminal Launch",
+        "description": "When enabled, agent.launch.before automatically applies Model Router's selected model/effort to terminal launches.",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "pollIntervalSec",
+        "title": "Quota Poll Interval (seconds)",
+        "description": "How often the worker refreshes quota snapshots in the background.",
+        "type": "integer",
+        "default": 300,
+        "minimum": 60,
+        "maximum": 3600
+      },
+      {
+        "key": "extraSecretPatterns",
+        "title": "Extra Secret Workspace Patterns",
+        "description": "Comma-separated path substrings treated as secret (free models and agents not allowed for secrets are skipped).",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "mcpServers": [
+      {
+        "name": "model-router",
+        "command": "sh",
+        "args": ["-c", "exec node \"$HOME/.config/model-router/mcp-launcher.mjs\""]
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "storage:own" },
+    { "kind": "settings:own" },
+    { "kind": "secrets:own" },
+    { "kind": "workspace:read" },
+    { "kind": "agent:read" },
+    { "kind": "agent:launch" },
+    { "kind": "notifications:show" }
+  ]
+}

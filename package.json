@@ -1,0 +1,16 @@
+{
+  "name": "model-router",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test plugin/src/core/__tests__/*.test.ts",
+    "plugin:types": "orca plugin types plugin --json",
+    "plugin:validate": "orca plugin validate plugin --json",
+    "plugin:check": "orca plugin check plugin --json"
+  },
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  }
+}

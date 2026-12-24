@@ -1,0 +1,268 @@
+import type { ModelSpec, TaskRole } from './types.ts'
+
+export const DEFAULT_MODELS: readonly ModelSpec[] = [
+  // --- OpenRouter :free (worker direct HTTP, $0, zero CLI startup) ---
+  {
+    id: 'or-free-router',
+    agent: 'openrouter',
+    model: 'openrouter/free',
+    billing: 'free',
+    allowsSecrets: false,
+    quotaBucket: 'openrouter:free',
+    directHttp: true,
+    enabled: true,
+    label: 'OpenRouter Free Router',
+  },
+  {
+    id: 'or-glm-5.3-free',
+    agent: 'openrouter',
+    model: 'z-ai/glm-5.3:free',
+    billing: 'free',
+    allowsSecrets: false,
+    quotaBucket: 'openrouter:free',
+    directHttp: true,
+    enabled: true,
+    label: 'OpenRouter GLM 5.3 (free)',
+  },
+  {
+    id: 'or-gemma-4-31b-free',
+    agent: 'openrouter',
+    model: 'google/gemma-4-31b-it:free',
+    billing: 'free',
+    allowsSecrets: false,
+    quotaBucket: 'openrouter:free',
+    directHttp: true,
+    enabled: true,
+    label: 'OpenRouter Gemma 4 31B (free)',
+  },
+
+  // --- OpenCode free pool (agentic CLI, benchmarked 2026-12-21) ---
+  {
+    id: 'oc-deepseek-free',
+    agent: 'opencode',
+    model: 'opencode/deepseek-v4.1-flash-free',
+    billing: 'free',
+    allowsSecrets: false,
+    quotaBucket: 'opencode:free',
+    enabled: true,
+    label: 'OpenCode DeepSeek V4.1 Flash (free)',
+  },
+  {
+    id: 'oc-muse-ember-free',
+    agent: 'opencode',
+    model: 'opencode/muse-ember-1.1-free',
+    billing: 'free',
+    allowsSecrets: false,
+    quotaBucket: 'opencode:free',
+    enabled: true,
+    label: 'OpenCode Muse Ember 1.1 (free)',
+  },
+  {
+    id: 'oc-mimo-free',
+    agent: 'opencode',
+    model: 'opencode/mimo-v2.6-flash-free',
+    billing: 'free',
+    allowsSecrets: false,
+    quotaBucket: 'opencode:free',
+    enabled: true,
+    label: 'OpenCode MiMo V2.6 Flash (free)',
+  },
+  {
+    id: 'oc-nemotron-super-free',
+    agent: 'opencode',
+    model: 'opencode/nemotron-3.5-super-vl-free',
+    billing: 'free',
+    allowsSecrets: false,
+    quotaBucket: 'opencode:free',
+    enabled: true,
+    label: 'OpenCode Nemotron 3.5 Super VL (free)',
+  },
+
+  // --- Antigravity (agy) subscription: Gemini Helium & Neon ---
+  {
+    id: 'agy-helium-low',
+    agent: 'antigravity',
+    model: 'gemini-helium',
+    effort: 'low',
+    billing: 'subscription',
+    allowsSecrets: true,
+    quotaBucket: 'agy:gemini',
+    enabled: true,
+    label: 'agy Gemini Helium (low)',
+  },
+  {
+    id: 'agy-helium-medium',
+    agent: 'antigravity',
+    model: 'gemini-helium',
+    effort: 'medium',
+    billing: 'subscription',
+    allowsSecrets: true,
+    quotaBucket: 'agy:gemini',
+    enabled: true,
+    label: 'agy Gemini Helium (medium)',
+  },
+  {
+    id: 'agy-helium-high',
+    agent: 'antigravity',
+    model: 'gemini-helium',
+    effort: 'high',
+    billing: 'subscription',
+    allowsSecrets: true,
+    quotaBucket: 'agy:gemini',
+    enabled: true,
+    label: 'agy Gemini Helium (high)',
+  },
+  {
+    id: 'agy-neon-medium',
+    agent: 'antigravity',
+    model: 'gemini-4-neon',
+    effort: 'medium',
+    billing: 'subscription',
+    allowsSecrets: true,
+    quotaBucket: 'agy:gemini',
+    enabled: true,
+    label: 'agy Gemini Neon (medium)',
+  },
+  {
+    id: 'agy-orchestrator-neon',
+    agent: 'antigravity',
+    model: 'gemini-pro-orchestrator-neon',
+    billing: 'subscription',
+    allowsSecrets: true,
+    quotaBucket: 'agy:gemini',
+    enabled: true,
+    label: 'agy Orchestrator (Neon)',
+  },
+  {
+    id: 'agy-claude-opus-medium',
+    agent: 'antigravity',
+    model: 'claude-opus-5-5',
+    effort: 'medium',
+    billing: 'subscription',
+    allowsSecrets: true,
+    quotaBucket: 'agy:3p',
+    enabled: true,
+    label: 'agy Claude Opus 5.5 (medium, 3p)',
+  },
+
+  // --- Claude subscription ---
+  {
+    id: 'claude-haiku',
+    agent: 'claude',
+    model: 'haiku',
+    billing: 'subscription',
+    allowsSecrets: true,
+    quotaBucket: 'claude',
+    enabled: true,
+    label: 'Claude Haiku',
+  },
+  {
+    id: 'claude-sonnet-low',
+    agent: 'claude',
+    model: 'sonnet',
+    // Sonnet 5.6 low は 5.5 medium を上回る (FrontierCode 2.0: 42% / 15%、2026-12-21 公式発表)
+    effort: 'low',
+    billing: 'subscription',
+    allowsSecrets: true,
+    quotaBucket: 'claude',
+    enabled: true,
+    label: 'Claude Sonnet 5.6 (low)',
+  },
+  {
+    id: 'claude-opus-medium',
+    agent: 'claude',
+    model: 'opus',
+    effort: 'medium',
+    billing: 'subscription',
+    allowsSecrets: true,
+    quotaBucket: 'claude',
+    enabled: true,
+    label: 'Claude Opus 5.6 (medium)',
+  },
+
+  // --- GitHub Copilot CLI ---
+  {
+    id: 'copilot-auto',
+    agent: 'copilot',
+    model: 'auto',
+    billing: 'subscription',
+    // 秘匿を渡すかは学習利用の設定次第。許可は config の secretsAllowedAgents で行う
+    allowsSecrets: false,
+    quotaBucket: 'copilot',
+    enabled: true,
+    label: 'Copilot (auto)',
+  },
+
+  // --- Metered (default OFF) ---
+  {
+    id: 'or-metered-default',
+    agent: 'openrouter',
+    model: 'anthropic/claude-sonnet-4.5',
+    billing: 'metered',
+    allowsSecrets: false,
+    quotaBucket: 'openrouter:metered',
+    directHttp: true,
+    enabled: false,
+    label: 'OpenRouter Metered (off by default)',
+  },
+]
+
+/**
+ * Final provisional routing table (2026-12-21, backed by benchmarks and run history).
+ * Order = priority under standard pacing.
+ */
+export const DEFAULT_ROLE_CHAINS: Record<TaskRole, readonly string[]> = {
+  summarize: [
+    'oc-deepseek-free',
+    'oc-mimo-free',
+    'oc-muse-ember-free',
+    'or-free-router',
+    'agy-helium-low',
+    'claude-haiku',
+    'or-metered-default',
+  ],
+  ask: [
+    'oc-deepseek-free',
+    'oc-muse-ember-free',
+    'oc-mimo-free',
+    'or-free-router',
+    'agy-helium-medium',
+    'agy-neon-medium',
+    'copilot-auto',
+    'or-metered-default',
+  ],
+  survey: [
+    'oc-deepseek-free',
+    'oc-muse-ember-free',
+    'oc-mimo-free',
+    'agy-helium-medium',
+    'agy-neon-medium',
+    'copilot-auto',
+    'or-metered-default',
+  ],
+  edit: [
+    'oc-deepseek-free',
+    'oc-muse-ember-free',
+    'oc-nemotron-super-free',
+    'agy-helium-high',
+    'copilot-auto',
+    'claude-sonnet-low',
+    'or-metered-default',
+  ],
+  design: [
+    'claude-opus-medium',
+    'agy-claude-opus-medium',
+    'agy-orchestrator-neon',
+    'agy-neon-medium',
+    'or-metered-default',
+  ],
+  gh: [
+    'copilot-auto',
+    'claude-sonnet-low',
+    'agy-neon-medium',
+  ],
+}
+
+export function getModelById(id: string, catalog: readonly ModelSpec[] = DEFAULT_MODELS): ModelSpec | undefined {
+  return catalog.find((m) => m.id === id)
+}
