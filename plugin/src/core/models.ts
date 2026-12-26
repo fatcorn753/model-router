@@ -214,8 +214,8 @@ export const DEFAULT_MODELS: readonly ModelSpec[] = [
 export const DEFAULT_ROLE_CHAINS: Record<TaskRole, readonly string[]> = {
   summarize: [
     'oc-deepseek-free',
-    'oc-mimo-free',
     'oc-muse-ember-free',
+    'oc-mimo-free',
     'or-free-router',
     'agy-helium-low',
     'claude-haiku',
@@ -224,17 +224,17 @@ export const DEFAULT_ROLE_CHAINS: Record<TaskRole, readonly string[]> = {
   ask: [
     'oc-deepseek-free',
     'oc-muse-ember-free',
-    'oc-mimo-free',
     'or-free-router',
     'agy-helium-medium',
     'agy-neon-medium',
+    'oc-mimo-free',
     'copilot-auto',
     'or-metered-default',
   ],
   survey: [
-    'oc-deepseek-free',
     'oc-muse-ember-free',
     'oc-mimo-free',
+    'oc-deepseek-free',
     'agy-helium-medium',
     'agy-neon-medium',
     'copilot-auto',

@@ -69,6 +69,7 @@ export function routeTask(
     hasSecrets: config.forceSecrets || req.hasSecrets,
     workspacePath: req.workspacePath,
     patterns: config.secretPatterns,
+    pathAliases: config.pathAliases,
     scanSecretFiles: config.scanSecretFiles,
   })
   const disabledModelIds = [...(config.disabledModelIds ?? []), ...(req.disabledModelIds ?? [])]

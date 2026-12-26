@@ -17,20 +17,46 @@ function shellQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`
 }
 
+interface ShellWord {
+  start: number
+  end: number
+  value: string
+}
+
+/** Split into shell words. Returns null for anything we cannot safely edit (unterminated quote, operators, expansion). */
+function shellWords(command: string): ShellWord[] | null {
+  const words: ShellWord[] = []
+  const re = /\s*((?:'[^']*'|"(?:\\[\s\S]|[^"\\$`])*"|\\[^\n]|[^\s'"\\;&|<>()$`])+)/y
+  let pos = 0
+  while (command.slice(pos).trim() !== '') {
+    re.lastIndex = pos
+    const m = re.exec(command)
+    if (!m) return null
+    const raw = m[1]!
+    pos = re.lastIndex
+    const value = raw.replace(
+      /'([^']*)'|"((?:\\[\s\S]|[^"\\])*)"|\\(.)/g,
+      (_, single, double, escaped) => single ?? double ?? escaped,
+    )
+    words.push({ start: pos - raw.length, end: pos, value })
+  }
+  return words
+}
+
 /**
- * Remove an existing flag + its single value (e.g. `--model 'foo'` or `--model foo`)
+ * Remove an existing flag + its single value (e.g. `--model 'foo'` or `--model=foo`)
  * ONLY before a `--` separator so prompt text after `--` is never touched.
  */
 function stripFlagBeforeSeparator(command: string, flag: string): string {
-  const sepIdx = command.indexOf(" '--' ")
-  const sepRawIdx = sepIdx === -1 ? command.indexOf(' -- ') : sepIdx
-  const head = sepRawIdx === -1 ? command : command.slice(0, sepRawIdx)
-  const tail = sepRawIdx === -1 ? '' : command.slice(sepRawIdx)
-
-  const escapedFlag = flag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const re = new RegExp(`\\s+(?:'${escapedFlag}'|${escapedFlag})\\s+(?:'[^']*'|"[^"]*"|\\S+)`, 'g')
-  const cleanedHead = head.replace(re, '')
-  return cleanedHead + tail
+  const words = shellWords(command) ?? []
+  const cuts: Array<[number, number]> = []
+  for (let i = 1; i < words.length && words[i]!.value !== '--'; i++) {
+    const word = words[i]!
+    const separate = word.value === flag && i + 1 < words.length
+    if (!separate && !word.value.startsWith(`${flag}=`)) continue
+    cuts.push([words[i - 1]!.end, words[separate ? ++i : i]!.end])
+  }
+  return cuts.reduceRight((cmd, [from, to]) => cmd.slice(0, from) + cmd.slice(to), command)
 }
 
 /**
@@ -47,6 +73,9 @@ export function rewriteLaunchCommand(opts: RewriteOptions): RewriteResult {
   const { agent, model, effort } = opts
   if (!model && !effort) {
     return { changed: false, command: opts.command }
+  }
+  if (!shellWords(opts.command)) {
+    return { changed: false, command: opts.command, note: 'command is too complex to rewrite safely' }
   }
 
   // Interactive `opencode` does not take `--model` on the top-level CLI (`opencode run -m` does).

@@ -59,3 +59,16 @@ describe('command-rewriter', () => {
     )
   })
 })
+
+describe('command-rewriter quoting', () => {
+  it('removes a quoted value containing a single quote as one word', () => {
+    const r = rewriteLaunchCommand({ agent: 'claude', command: `claude '--model' 'a'\\''; touch x; '\\''b' '--yolo'`, model: 'opus' })
+    assert.equal(r.command, "claude '--model' 'opus' '--yolo'")
+  })
+
+  it('leaves commands with shell operators or unterminated quotes untouched', () => {
+    for (const command of ['claude --model x; rm y', "claude --model 'x", 'claude --model $(id)']) {
+      assert.equal(rewriteLaunchCommand({ agent: 'claude', command, model: 'opus' }).changed, false)
+    }
+  })
+})

@@ -3,7 +3,7 @@
  * ファイルシステムに触れる処理はここに置き、core/ は純粋なまま保つ。
  */
 
-import { accessSync, constants, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { accessSync, constants, existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { DEFAULT_MODELS, DEFAULT_ROLE_CHAINS } from './core/models.ts'
@@ -89,26 +89,37 @@ const SKIP_DIRS = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__
 const MAX_DEPTH = 3
 const MAX_ENTRIES = 20_000
 
-/** linked worktree には gitignore 対象の .env が無いので、本体の作業ツリーも調べる。 */
-function mainCheckoutOf(root: string): string | null {
-  for (let dir = root; ; dir = dirname(dir)) {
+/** サブディレクトリならリポジトリの root、linked worktree ならその本体も返す。 */
+function repoRootsOf(start: string): string[] {
+  for (let dir = start; ; dir = dirname(dir)) {
     const dotGit = join(dir, '.git')
     if (existsSync(dotGit)) {
-      if (statSync(dotGit).isDirectory()) return null
+      if (statSync(dotGit).isDirectory()) return [dir]
+      // linked worktree には gitignore 対象の .env が無いので、本体の作業ツリーも調べる。
       const gitdir = resolve(dir, readFileSync(dotGit, 'utf-8').replace(/^gitdir:/, '').trim())
       const commonDir = dirname(dirname(gitdir))
-      return basename(commonDir) === '.git' ? dirname(commonDir) : null
+      return basename(commonDir) === '.git' ? [dir, dirname(commonDir)] : [dir]
     }
-    if (dirname(dir) === dir) return null
+    if (dirname(dir) === dir) return []
+  }
+}
+
+/** パターン照合に使う別表記。解決できない場合は `..` を畳んだ形だけ返す(走査側が秘匿にする)。 */
+export function pathAliases(workspacePath: string): string[] {
+  const resolved = resolve(workspacePath)
+  try {
+    const real = realpathSync(resolved)
+    return [resolved, real, ...repoRootsOf(real)]
+  } catch {
+    return [resolved]
   }
 }
 
 /** 調べきれない場合(存在しない・読めない・多すぎる)は true。深さ MAX_DEPTH より下は見ない。 */
 export function scanSecretFiles(workspacePath: string): boolean {
   try {
-    const root = resolve(workspacePath)
-    const main = mainCheckoutOf(root)
-    const queue = (main ? [root, main] : [root]).map((dir) => ({ dir, depth: 0 }))
+    const root = realpathSync(resolve(workspacePath))
+    const queue = [...new Set([root, ...repoRootsOf(root)])].map((dir) => ({ dir, depth: 0 }))
     let seen = 0
     while (queue.length > 0) {
       const { dir, depth } = queue.shift()!
@@ -166,6 +177,7 @@ export function loadRouterConfig(
       catalog: mergeCatalog(config),
       roleChains: config.roleChains,
       secretPatterns: [...(config.secretRepoPatterns ?? []), ...(opts.extraSecretPatterns ?? [])],
+      pathAliases,
       scanSecretFiles,
       disabledModelIds: config.disabledModelIds,
       unavailableAgents,

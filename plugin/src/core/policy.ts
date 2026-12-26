@@ -12,13 +12,17 @@ export function resolveHasSecrets(opts: {
   hasSecrets?: boolean
   workspacePath?: string
   patterns?: readonly string[]
+  /** 同じ場所を指す別表記(`..` の解決、symlink の実体、worktree の本体)。 */
+  pathAliases?: (workspacePath: string) => readonly string[]
   scanSecretFiles?: (workspacePath: string) => boolean
 }): boolean {
-  if (opts.hasSecrets === true) return true
+  // MCP の引数は型が保証されない。"true" などの false 以外の値は秘匿とみなす。
+  if (opts.hasSecrets !== undefined && opts.hasSecrets !== false) return true
   if (!opts.workspacePath) return opts.hasSecrets !== false
   // Trailing slash so that a '/dir/name/' pattern also matches the directory itself.
-  const target = `${normalizePath(opts.workspacePath)}/`
-  if ((opts.patterns ?? []).some((p) => p && target.includes(normalizePath(p)))) return true
+  const paths = [opts.workspacePath, ...(opts.pathAliases?.(opts.workspacePath) ?? [])]
+  const targets = paths.map((p) => `${normalizePath(p)}/`)
+  if ((opts.patterns ?? []).some((p) => p && targets.some((t) => t.includes(normalizePath(p))))) return true
   return opts.scanSecretFiles?.(opts.workspacePath) ?? false
 }
 

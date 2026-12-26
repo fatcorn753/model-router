@@ -14,7 +14,7 @@ describe('router', () => {
     for (const role of ['summarize', 'survey', 'edit'] as const) {
       const res = routeTask({ role, workspacePath: '/work/public-app', nowMs: 1000 }, emptyQuota)
       assert.equal(res.ok, true)
-      assert.equal(res.selected?.id, 'oc-deepseek-free')
+      assert.equal(res.selected?.id, role === 'survey' ? 'oc-muse-ember-free' : 'oc-deepseek-free')
     }
   })
 
